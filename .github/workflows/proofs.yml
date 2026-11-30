@@ -36,7 +36,20 @@ jobs:
       - name: Install the pinned prover
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y ca-certificates curl git agda-bin=2.6.4.3-1+b2
+          apt-get install --no-install-recommends -y ca-certificates curl unzip git agda-bin=2.6.4.3-1+b2
+      # The standard's shared trusted-base gate reads Agda's report with
+      # agda-postulates.js.  Bun is the release zip, pinned by sha256, as in
+      # the receipt job below.
+      - name: Install the pinned Bun (release zip, sha256-checked)
+        env:
+          BUN_URL: https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
+          BUN_SHA256: 36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL "$BUN_URL" -o "$RUNNER_TEMP/bun.zip"
+          echo "$BUN_SHA256  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/bun"
+          echo "$RUNNER_TEMP/bun/bun-linux-x64" >> "$GITHUB_PATH"
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -60,7 +73,8 @@ jobs:
       - name: Fetch the pinned tools of the standard
         run: bash scripts/grade-receipt.sh --fetch-standards
       # PROOF-POLICY §8.4 and §8.5.1: the receipt's trusted base and Agda input
-      # set must be exactly what the pinned Agda reports for the graded root.
+      # set must be exactly what the pinned Agda reports for the graded root,
+      # read by the standard's shared gate (scripts/check-agda-trusted-base.sh).
       - name: Receipt trusted base and Agda cone match the prover
         run: bash scripts/check-trusted-base.sh
       # The image is read from this job's own container line, so the row names

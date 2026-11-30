@@ -113,7 +113,9 @@ the git checks read; they change only with a repin, and the pin file
 `scripts/fetch-siblings.sh` is a Lintel input of every leg, so a repin fails
 the check too. `scripts/check-trusted-base.sh` checks that the
 receipt's Agda input set and `(trusted-base …)` are exactly what Agda reports
-(`--dependency-graph` and a scan of the prover-supplied modules).
+(`--dependency-graph`, and the postulates Agda marks in its `--html` report of
+the cone, read by the standard's pinned `scripts/check-agda-trusted-base.sh`
+rather than by a lexical scan of the source).
 
 *The template skeletons are not the legs.* `verification/proofs/{agda,coq,lean4,idris2,tlaplus}`
 are RSR template boilerplate. They prove nothing about Lintel, and no workflow
