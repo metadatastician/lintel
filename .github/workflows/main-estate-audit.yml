@@ -2,6 +2,51 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Central Estate CI/CD Audit
 
+# Mirrors the roster and structure of the canonical estate audit in
+# hyperpolymath/proven-cicd-and-workflows (main-estate-audit.yml at d862173):
+# five component jobs, every gate running even after an earlier one fails, and
+# each gate pinned at the full SHA its composite last changed at. Run inline
+# (step-level remote composites) instead of as a job-level cross-repo
+# workflow_call, which is what failed at startup with zero jobs here.
+#
+# Dropped relative to the former 26-step form, as upstream dropped them
+# (upstream README "Known defect" 5 and 7): custom-tools, contractile-validation
+# and proof-runner (pass on absence), prat and semantic-audit (stubs that pass
+# unconditionally); zig-hexadeca-check was removed upstream and is replaced by
+# zig-unified-api-adapter-check. The code-hygiene-check pin is the #210 squash
+# commit, which stops treating heredoc delimiters as debt markers.
+#
+# Repin on upstream changes; never to PR-head commits. The regression test is
+# tests/workflows/reusable_callers_startup_test.sh.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_call:
+    inputs:
+      zig-ffi-paths:
+        description: 'Newline-separated literal tracked Zig FFI roots, including local imports. Empty scans every tracked Zig file.'
+        type: string
+        required: false
+        default: ''
+      # Forwarded to manifest-check. For files that carry a manifest extension
+      # but are not manifests (panic-attack's suppression registry at
+      # audits/assail-classifications.a2ml, for one). A value REPLACES that
+      # validator's default ignore list; empty keeps the defaults. On this
+      # repository's own push and pull_request runs both are empty.
+      manifest-deed-paths-ignore:
+        description: 'Newline-separated path fragments the DEED validator skips (replaces its defaults; empty keeps them).'
+        type: string
+        required: false
+        default: ''
+      manifest-k9-paths-ignore:
+        description: 'Newline-separated path fragments the K9 validator skips (replaces its defaults; empty keeps them).'
+        type: string
+        required: false
+        default: ''
+
 permissions:
   contents: read
 
@@ -9,76 +54,116 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-on:
-  push:
-    branches: ["main"]
-  pull_request:
-    branches: ["main"]
-  workflow_call:
-
-# The 26 gates of hyperpolymath/proven-cicd-and-workflows' (formerly cicd-suite) main-estate-audit.yml (@55556cf),
-# run inline as STEP-level composite actions pinned at 0da816c, instead of a
-# job-level cross-repo `workflow_call`. The job-level call is what failed at
-# startup with zero jobs; step-level composites at a full SHA are the form the
-# callee itself uses. The gate set is identical to the callee's, so no gate is
-# dropped. Repin on callee updates; never to PR-head commits.
 jobs:
-  estate-audit:
-    runs-on: ubuntu-latest
+  governance:
+    name: governance
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
       - name: Required Files Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/required-files-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Code Hygiene Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/code-hygiene-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Manifest Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/manifest-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Idris2 ABI Purity Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/idris2-abi-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Zig Hexadeca API Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/zig-hexadeca-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Contractile Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/contractile-validation-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Recipes Set Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/recipes-set-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Affirmation Document Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/affirmation-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Academic Referencing Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/referencing-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Semantic Audit Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/semantic-audit-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/required-files-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
       - name: SPDX License Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/spdx-license-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Proof Runner Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/proof-runner-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: PRAT Testing Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/prat-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Panic Attack & Pons Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/custom-tools-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: WWW & Well-Known Compliance Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/www-compliance-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: BoJ Cartridge Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/boj-cartridge-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/spdx-license-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Affirmation Document Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/affirmation-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Academic Referencing Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/referencing-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+
+  hygiene:
+    name: hygiene
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Code Hygiene Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/code-hygiene-check@d86217346cc47425a853b73bae470b9bc163be93 # 2026-12-01 #210 squash (heredoc delimiters are not debt markers)
       - name: Formatting Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/formatting-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Accreditations & Badges Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/badges-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Metrics Extraction Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/metrics-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/formatting-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
       - name: Linguist & Banned Languages Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/linguist-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Test & Benchmarks Dashboard Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/tests-benches-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Hosting & Site Status Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/hosting-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Git-Sea Analytics Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/gitsea-check@0da816c05ae7486671d863e07935f93981c0c2d5
-      - name: Trust & Humans Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/trust-humans-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/linguist-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
       - name: Are We UnAPI Gate (Secret Scanning)
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/secrets-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/secrets-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
       - name: Reasonably Good Token Validation Gate
-        uses: hyperpolymath/proven-cicd-and-workflows/actions/vaulted-tokens-check@0da816c05ae7486671d863e07935f93981c0c2d5
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/vaulted-tokens-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+
+  manifests:
+    name: manifests
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Manifest Validation Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/manifest-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+        with:
+          deed-paths-ignore: ${{ inputs.manifest-deed-paths-ignore }}
+          k9-paths-ignore: ${{ inputs.manifest-k9-paths-ignore }}
+      - name: Recipes Set Validation Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/recipes-set-check@040c1e9c145d629ab44c88cc464736360e7b1124 # merged recipes installer (#140)
+
+  languages:
+    name: languages
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Idris2 ABI Purity Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/idris2-abi-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Zig UnifiedApiAdapter API Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/zig-unified-api-adapter-check@3c2d4028d7203097f3c54106556e20947f9e04ef
+        with:
+          paths: ${{ inputs.zig-ffi-paths }}
+      - name: BoJ Cartridge Validation Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/boj-cartridge-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+
+  advisory:
+    name: advisory
+    runs-on: ubuntu-24.04
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: WWW & Well-Known Compliance Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/www-compliance-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Accreditations & Badges Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/badges-check@35868f090e4e42b142374d156f2d49a22ad577fd # distinguish missing wording from read errors, 2026-11-03
+      - name: Metrics Extraction Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/metrics-check@88c55e28f37b8dfc5a435e86f548737997746cc9 # advisory evidence repair, 2026-11-03
+      - name: Test & Benchmarks Evidence Observatory
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/tests-benches-check@0a1cb520bca15c2bb7bf5f4062bf1d2e7359589b # all-failing verdict controls added at pinned source revision
+      - name: Hosting & Site Status Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/hosting-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Git-Sea Analytics Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/gitsea-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
+      - name: Trust & Humans Validation Gate
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        uses: hyperpolymath/proven-cicd-and-workflows/actions/trust-humans-check@c519c4520afbfe48f16aceb0706d7cfb1d649994 # 2026-10-14 (#54)
