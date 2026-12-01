@@ -67,9 +67,10 @@ Lintel is a privacy lattice for oblivious DNS, proved in Agda over
 
 === M2 — Above `PWG-2ii`
 
-* [ ] Per-leg, per-commit receipts recording each checker's observed result,
-  the precondition for `PWG-1` (PROOF-POLICY §8.2). The `legs` job log is
-  execution evidence, not a substitute.
+* [x] Per-leg, per-commit receipts recording each checker's observed result,
+  the precondition for `PWG-1` (PROOF-POLICY §8.2): the three image-bound runs
+  of `main` at `434228b` are recorded, and the reader derives `PWG-1` for 6 of
+  the 6 graded theorems.
 
 === M3 — Repository identity completed (owner decisions)
 

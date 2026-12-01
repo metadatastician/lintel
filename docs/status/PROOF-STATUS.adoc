@@ -55,13 +55,13 @@ what happens without it.
 |===
 | Claim | Token | PWG | Rocq leg | Lean leg | Note
 
-| L-1 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Lattice`
-| L-2 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Lattice`
-| L-3 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Lattice`, packed as `Lintel.Instance.reader-sets`
-| L-4 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Lattice`
+| L-1 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-2 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-3 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`, packed as `Lintel.Instance.reader-sets`
+| L-4 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
 | L-5 | tested-only | n/a | n/a | n/a | Checked refusals and acceptances; not a theorem (§8.1)
-| L-6 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Instance`; rests on secret-types N-7 at the pin; the receipt lists those files as `(import …)` once a current run is recorded (none is yet)
-| L-7 | proven | ungraded until the next run | re-proved | re-proved | `Lintel.Composition`
+| L-6 | proven | PWG-1 | re-proved | re-proved | `Lintel.Instance`; rests on secret-types N-7 at the pin; the receipt lists those files as `(import …)` of each current receipt
+| L-7 | proven | PWG-1 | re-proved | re-proved | `Lintel.Composition`
 | A-1 | argued | n/a | n/a | n/a | An assumption; its gap is proved (`collusion-gap`)
 |===
 
@@ -92,23 +92,24 @@ successful gate, CI prints `--run-row --image` rows using the image read
 from the job's own `container:` line: Debian for Agda and Ubuntu for Rocq and Lean. Record
 those rows in `receipt_runs` and regenerate with `--write`; field 13 carries
 the image, retaining empty import or trusted-base fields as needed. Images
-are never inferred from checker version text or added to historical runs. The last runs,
-https://github.com/metadatastician/lintel/actions/runs/42740256887[42740256887]
-on `89ceac3`, checked the inputs at the earlier secret-types pin, and its legs ran
-on a bare runner, so they support `PWG-2ii` at most; the re-pin to `9fb8430`
-superseded them, and the receipt grades nothing until the first run on `main`
-after it is recorded. The reader at standards 4813fa1092a3 derives `ungraded` for L-1, L-2, L-3, L-4, L-6 and L-7 from that receipt today. That run checks the Agda in
+are never inferred from checker version text or added to historical runs. The
+current runs are the three of
+https://github.com/metadatastician/lintel/actions/runs/46174570112[46174570112]
+on `434228b`, the first push to `main` after the re-pin to `9fb8430`: the Agda in
 `debian:13-slim@sha256:a29215f6…` and both legs in
-`ubuntu:24.04@sha256:73b99939…`. Each receipt lists the files of its graded
+`ubuntu:24.04@sha256:73b99939…`. From those receipts the reader at standards
+4813fa1092a3 derives `PWG-1` for L-1, L-2, L-3, L-4, L-6 and L-7: 6 of the 6
+graded theorems. The earlier runs,
+https://github.com/metadatastician/lintel/actions/runs/42740256887[42740256887]
+on `89ceac3`, checked the inputs at the earlier secret-types pin with the legs on
+a bare runner; they stay in the receipt as `superseded`. Each receipt lists the files of its graded
 invocation: for Agda, the import cone of `src/Lintel/All.agda` (the gate's
 separate run over all of `SecretTypes.All` is not a witness of these claims
 and is not listed); for Rocq and Lean, the leg's files. Files of secret-types
 at the pin go in an `(import …)` of a current receipt, and the git checks
-confirm each one at its commit. The currency check covers current receipts only, so it applies once a
-run is recorded as current; every recorded run is superseded today, and until
-the next run on `main` is recorded nothing is checked for currency. From then
-on, a change to a Lintel file of a current receipt fails the check until a new
-run is recorded. The imported files are fixed by their pinned commit, which
+confirm each one at its commit. The currency check covers current receipts
+only: a change to a Lintel file of a current receipt fails the check until a
+new run is recorded. The imported files are fixed by their pinned commit, which
 the git checks read; they change only with a repin, and the pin file
 `scripts/fetch-siblings.sh` is a Lintel input of every leg, so a repin fails
 the check too. `scripts/check-trusted-base.sh` checks that the
