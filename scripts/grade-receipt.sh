@@ -31,13 +31,15 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export LC_ALL=C.UTF-8
 . scripts/proof-flags.sh
 
-# ── The pinned standard: four files at one commit, each with its sha256 ──────
-STANDARDS_COMMIT=4813fa1092a38a6782e722ede5b09ce79e92fba3
+# ── The pinned standard: six files at one commit, each with its sha256 ───────
+STANDARDS_COMMIT=5addf98b2531feb7d65a27f52ca229992f26dfea
 declare -A STANDARDS_FILES=(
-  [scripts/proof-receipt.sh]=47e9e5596e69574440260e4372c4b400f6c5f97192ff04292a59bffc4c215fe8
-  [1-formats/deed/tools/deed_lint.js]=29278b46654bdee70e8e1ff4a7ff8cb810e04b618c9ca1520a6979d6c4c91f18
+  [scripts/proof-receipt.sh]=d496cefa0da322d36df6307aac08abda6af62fc4d4faa8091ca744ecd7d4a898
+  [1-formats/deed/tools/deed_lint.js]=bd276e4046066926bdfb65f474271e2ddba57467cc237e9e7ec56c894577b04d
   [scripts/proof-inputs-sha256.sh]=dfc6dde01a3a79df638eebe4cad0eae584d8f17280077e149174c0667e9508f4
   [scripts/check-proof-receipt.sh]=f2375747238464535d1b4a61f658f07cb2f8504c69bfb1812311c79429a4e23e
+  [scripts/agda-postulates.js]=fe5c49cc36e3e3b7606d94cadfc390eb4c806139e1238785c803ab56a80a9fa8
+  [scripts/check-agda-trusted-base.sh]=20bf3a8ddf0864d8ac731a6b6593f032d449067387d45abe821fbc516c1e03ed
 )
 STD=_build/standards
 SIBLING=${DEPENDENCIES_DIR:-_build/dependencies}/secret-types
