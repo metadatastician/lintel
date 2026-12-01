@@ -162,12 +162,12 @@ link:verification/legs/README.adoc[`verification/legs/README.adoc`]; Claude Code
 wrote that comparison, and it is provisional until the owner reviews it: the two
 recheck legs, and so the grade, rest on it. `bash scripts/check-legs.sh` checks
 both legs. The grade is derived from the receipt, never stated here
-(`PROOF-POLICY.adoc` §8). The re-pin of secret-types to `9fb8430` changed every
-leg's inputs, so the receipt grades nothing until the first run on `main` after
-it is recorded. That run checks the Agda in a digest-pinned Debian image and both
-legs in a digest-pinned Ubuntu image (isolated, §8.2), so its receipt can derive
-`PWG-1`. The runs before it, on `89ceac3`, checked the legs on a bare runner,
-which supports `PWG-2ii` at most. L-5 is a set of checked refusals and A-1 an
+(`PROOF-POLICY.adoc` §8). The current receipts are of the first run on `main`
+after the re-pin of secret-types to `9fb8430` (`434228b`), which checked the Agda
+in a digest-pinned Debian image and both legs in a digest-pinned Ubuntu image
+(isolated, §8.2); from them the shared reader derives `PWG-1` for 6 of the 6
+graded theorems. The earlier runs, on `89ceac3`, checked the legs on a bare
+runner and are kept as superseded. L-5 is a set of checked refusals and A-1 an
 assumption; neither is a theorem, so neither is graded. The machine record is
 link:verification/receipts/agda-pwg_praxis.deed[`verification/receipts/agda-pwg_praxis.deed`]
 (PROOF-POLICY §8.5.1), written and checked in CI by `scripts/grade-receipt.sh` with
