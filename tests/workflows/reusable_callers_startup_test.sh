@@ -43,86 +43,76 @@ check "$audit" '
     and (.concurrency.group == "${{ github.workflow }}-${{ github.ref }}")
     and (.concurrency.cancel-in-progress == true)
 ' 'expected unfiltered main pushes/PRs, reusable entry point, read-only contents, and per-ref cancellation'
-check "$audit" '
-    .jobs | ((length == 1) and
-        (.estate-audit | (has("runs-on") and ((has("uses") or has("if") or has("continue-on-error") or has("permissions")) | not))))
-' 'expected one inline runner job with workflow permissions and no job-level gate bypass'
 
-checkout=$(yq -r '.jobs.estate-audit.steps[0].uses' "$audit")
-[[ $checkout =~ ^actions/checkout@$sha$ ]] || fail 'the audit must start with a SHA-pinned checkout'
-check "$audit" '
-    .jobs.estate-audit.steps[0] | (
-        (.with | ((.["persist-credentials"] == false) and ((has("repository") or has("ref") or has("path")) | not)))
-        and ((has("if") or has("continue-on-error")) | not)
-    )
-' 'checkout must fetch the triggering repository and revision into the workspace without retaining credentials'
-
-# The original audit at cicd-suite@55556cf5ba71ba744695861503c13148d3915a5d
-# defines this ordered roster. A duplicate must not hide a missing gate.
-expected_gates=$(cat <<'GATES'
-required-files-check
-code-hygiene-check
-manifest-check
-idris2-abi-check
-zig-hexadeca-check
-contractile-validation-check
-recipes-set-check
-affirmation-check
-referencing-check
-semantic-audit-check
-spdx-license-check
-proof-runner-check
-prat-check
-custom-tools-check
-www-compliance-check
-boj-cartridge-check
-formatting-check
-badges-check
-metrics-check
-linguist-check
-tests-benches-check
-hosting-check
-gitsea-check
-trust-humans-check
-secrets-check
-vaulted-tokens-check
-GATES
+# Ordered gate roster per component, as the canonical audit defines it. A
+# duplicate or a reorder must not hide a missing gate.
+declare -A roster=(
+    [governance]='required-files-check spdx-license-check affirmation-check referencing-check'
+    [hygiene]='code-hygiene-check formatting-check linguist-check secrets-check vaulted-tokens-check'
+    [manifests]='manifest-check recipes-set-check'
+    [languages]='idris2-abi-check zig-unified-api-adapter-check boj-cartridge-check'
+    [advisory]='www-compliance-check badges-check metrics-check tests-benches-check hosting-check gitsea-check trust-humans-check'
 )
+components=(governance hygiene manifests languages advisory)
 
-gates='.jobs.estate-audit.steps | to_entries | .[] | select(.key > 0) | .value'
-gate_refs=$(yq -r "$gates | .uses" "$audit")
-gate_names=()
-audit_pin=''
-while IFS= read -r ref; do
-    [[ $ref =~ ^$composites/actions/([^/@]+)@($sha)$ ]] ||
-        fail "expected a SHA-pinned composite from $composites (got $ref)"
-    gate_names+=("${BASH_REMATCH[1]}")
-    pin="${BASH_REMATCH[2]}"
-    [[ -z $audit_pin || $audit_pin == "$pin" ]] || fail 'audit gates must share one revision'
-    audit_pin="$pin"
-done <<< "$gate_refs"
-diff -u --label 'original audit gates' --label 'inline audit gates' \
-    <(printf '%s\n' "$expected_gates") <(printf '%s\n' "${gate_names[@]}") ||
-    fail 'the inline audit changed the original gate roster'
-check "$audit" "[$gates | select(has(\"if\") or has(\"continue-on-error\"))] | length == 0" \
-    'all audit gates must run by default and retain normal failure behavior'
+check "$audit" '.jobs | keys | sort | join(",") == "advisory,governance,hygiene,languages,manifests"' \
+    'expected exactly the five component jobs'
+
+# shellcheck disable=SC2016
+guard='${{ !cancelled() && steps.checkout.outcome == '"'"'success'"'"' }}'
+audit_pins=()
+manifest_pin=""
+for job in "${components[@]}"; do
+    check "$audit" ".jobs.$job | (has(\"runs-on\") and ((has(\"uses\") or has(\"if\") or has(\"continue-on-error\") or has(\"permissions\") or has(\"needs\")) | not))" \
+        "$job must be an inline runner job with workflow permissions and no job-level gate bypass"
+    checkout=$(yq -r ".jobs.$job.steps[0].uses" "$audit")
+    [[ $checkout =~ ^actions/checkout@$sha$ ]] || fail "$job must start with a SHA-pinned checkout"
+    check "$audit" ".jobs.$job.steps[0] | ((.id == \"checkout\") and (.with | ((.[\"persist-credentials\"] == false) and ((has(\"repository\") or has(\"ref\") or has(\"path\")) | not))) and ((has(\"if\") or has(\"continue-on-error\")) | not))" \
+        "$job checkout must fetch the triggering repository without retaining credentials"
+    gate_steps=".jobs.$job.steps | to_entries | .[] | select(.key > 0) | .value"
+    # Every gate runs unless the run is cancelled or the checkout failed; no other condition.
+    check "$audit" "[$gate_steps | select(.if != \"$guard\" or has(\"continue-on-error\"))] | length == 0" \
+        "every $job gate must use the cancellation/checkout guard only and keep normal failure behaviour"
+    names=()
+    while IFS= read -r ref; do
+        [[ $ref =~ ^$composites/actions/([^/@]+)@($sha)$ ]] ||
+            fail "$job: expected a SHA-pinned composite from $composites (got $ref)"
+        names+=("${BASH_REMATCH[1]}")
+        audit_pins+=("${BASH_REMATCH[2]}")
+        [[ ${BASH_REMATCH[1]} == manifest-check ]] && manifest_pin="${BASH_REMATCH[2]}"
+    done < <(yq -r "$gate_steps | .uses" "$audit")
+    diff -u --label "canonical $job gates" --label "inline $job gates" \
+        <(printf '%s\n' ${roster[$job]}) <(printf '%s\n' "${names[@]}") ||
+        fail "$job changed the canonical gate roster"
+done
+
+# The pins feed the lock: checkout plus one record per distinct composite revision.
+mapfile -t distinct_pins < <(printf '%s\n' "${audit_pins[@]}" | sort -u)
+expected_audit_lock=("$checkout")
+for pin in "${distinct_pins[@]}"; do expected_audit_lock+=("$composites@$pin"); done
+mapfile -t expected_audit_lock < <(printf '%s\n' "${expected_audit_lock[@]}" | sort -u)
 
 standards_key="$standards@$standards_pin"
-audit_key="$composites@$audit_pin"
 for name in governance rust-ci; do
     check "$lock" ".workflows[\".github/workflows/$name.yml\"] | ((length == 1) and (.[0] == \"$standards_key\"))" \
         "$name must lock its reusable under its own workflow path"
 done
-check "$lock" ".workflows[\".github/workflows/main-estate-audit.yml\"] | sort | ((length == 2) and (.[0] == \"$checkout\") and (.[1] == \"$audit_key\"))" \
-    'the audit must lock checkout and the composite repository instead of the retired reusable'
+diff -u --label 'expected audit lock refs' --label 'locked audit refs' \
+    <(printf '%s\n' "${expected_audit_lock[@]}") \
+    <(yq -r '.workflows[".github/workflows/main-estate-audit.yml"][]' "$lock" | sort -u) ||
+    fail 'the audit must lock checkout and every composite revision it pins'
 check "$lock" ".dependencies[\"$checkout\"].commit == \"sha1-${checkout#*@}\"" \
     'audit checkout must resolve to the selected commit'
 check "$lock" ".dependencies[\"$standards_key\"] | ((.owner_id == 297579217) and (.repo_id == 1116521501) and (.commit == \"sha1-$standards_pin\"))" \
     'standards must resolve to the current owner, original repository, and selected commit'
-check "$lock" ".dependencies[\"$audit_key\"] | ((.owner_id == 6759885) and (.repo_id == 1326697643) and (.commit == \"sha1-$audit_pin\"))" \
-    'audit composites must resolve to the renamed repository and selected commit'
+for pin in "${distinct_pins[@]}"; do
+    check "$lock" ".dependencies[\"$composites@$pin\"] | ((.owner_id == 6759885) and (.repo_id == 1326697643) and (.commit == \"sha1-$pin\"))" \
+        "audit composites at ${pin:0:7} must resolve to the renamed repository and selected commit"
+done
 check "$lock" '.dependencies | [keys[] | select(test("^hyperpolymath/cicd-suite@"))] | length == 0' \
     'obsolete cicd-suite records must be removed'
+
+audit_key="$composites@$manifest_pin"  # manifest-check pulls the DEED and K9 validators
 
 # Closure alone passes if an edge and its destination are both removed.
 # These are required nested repositories of the migrated callers/composites.
@@ -169,8 +159,12 @@ if [[ $# -eq 0 ]]; then
         'governance must call its reusable workflow at a full SHA'
     expect_rejection main-estate-audit.yml '.on.pull_request.paths = ["docs/**"]' \
         'expected unfiltered main pushes/PRs'
-    expect_rejection main-estate-audit.yml '.jobs.estate-audit.steps[1].continue-on-error = true' \
-        'all audit gates must run by default and retain normal failure behavior'
+    expect_rejection main-estate-audit.yml '.jobs.governance.steps[1].continue-on-error = true' \
+        'every governance gate must use the cancellation/checkout guard only and keep normal failure behaviour'
+    expect_rejection main-estate-audit.yml 'del(.jobs.advisory.steps[3])' \
+        'advisory changed the canonical gate roster'
+    expect_rejection main-estate-audit.yml 'del(.jobs.hygiene.steps[1].if)' \
+        'every hygiene gate must use the cancellation/checkout guard only'
     expect_rejection actions.lock 'del(.dependencies[] | select(.repo_id == 1326697643).uses[])' \
         'must lock a pinned nested dependency on hyperpolymath/deed-ecosystem'
     expect_rejection estate-rules.yml '
