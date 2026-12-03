@@ -1,101 +1,143 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
-// Template: rsr-template-repo/docs/status/PROOF-STATUS.adoc
-// Tracks proof completion. Requirements defined in PROOF-NEEDS.adoc
-= Proof Status — LINTEL
+= Proof Status — Lintel
+:revdate: 2026-11-17
 
-== Summary
+This is Lintel's proof-status file in the sense of
+`standards/3-practice/PROOF-POLICY.adoc` §8.5: the per-claim record of status
+tokens, Proof Witness Grades (PWG) and recheck legs. The claims themselves, with
+their statements and artefacts, are the table in link:../../README.adoc[README]
+(L-1 to L-7, A-1). The machine copy is
+link:../../verification/receipts/agda-pwg_praxis.deed[`verification/receipts/agda-pwg_praxis.deed`],
+a §8.5.1 proof receipt. `scripts/grade-receipt.sh` holds Lintel's ledgers and
+hooks and writes it with the standard's shared generator
+(`scripts/proof-receipt.sh`, pinned with the reader, the reference digest and the
+git checker at one standards commit), deriving every manifest, digest, import and
+grade from git. Its `--check` (the `receipt` job of the `Agda proofs`
+workflow) runs the pinned reader, the git checks of §8.5.3 and a currency check,
+and compares two sets of claim IDs: the IDs in this table must be the
+receipt's claims, and the claims with a `RECONCILED` leg in
+`verification/legs/README.adoc` must be those the receipt records as
+`RECONCILED`. It compares IDs only. This table's tokens and grade cells are
+written by hand, and nothing checks them against the receipt yet.
 
-[cols="2,1,1,1,1,1", options="header"]
+Until 2026-11-09 this file was the RSR template's placeholder ("0% proven", Idris
+ABI rows). That never described this repository. The README's claim table was
+the only accurate record, and the estate census (mathesis) read this file.
+
+== The gate
+
+Agda 2.6.4.3 (Debian `agda-bin=2.6.4.3-1+b2`), builtins only plus the pinned
+sibling, under the flags of `scripts/proof-flags.sh`:
+`--safe --without-K --cubical-compatible --no-libraries --ignore-interfaces
+--double-check -W error`. That is the canonical §2.1 invocation and four stronger
+flags. `scripts/check.sh` checks, in order:
+
+. coverage: every module under `src/Lintel` is imported by `Lintel.All`;
+. the sibling at its pin, `hyperpolymath/secret-types` `9fb8430` (its `main`), all of
+  `SecretTypes.All` under the same flags;
+. `Lintel.All`;
+. the 5 positive controls under `tests/accept`;
+. the 4 expected rejections under `tests/reject`, each refused at its `invalid`
+  declaration with a type mismatch, never a scope or parse error;
+. a negative control: the rejection check, pointed at each positive control,
+  reports it accepted, so step 5 cannot pass vacuously.
+
+Trust base: no postulates, no escape hatches, no library, no axioms (`--safe`).
+The receipt's `(trusted-base …)` lists the prover's own postulates in the cone:
+`Level`, `lzero`, `lsuc` and `_⊔_` of `Agda.Primitive`, each BUILTIN-bound (§8.4). A-1 is a hypothesis of the threat model, not an axiom
+of any proof: no proof assumes it, and `Lintel.Instance.collusion-gap` proves
+what happens without it.
+
+== Claims, grades and legs
+
+[cols="1,1,1,1,1,3",options="header"]
 |===
-| Category | Total | Done | In Progress | Blocked | Remaining
+| Claim | Token | PWG | Rocq leg | Lean leg | Note
 
-| ABI/FFI (ABI) | 5 | 0 | 0 | 0 | 5
-| Typing (TP) | 2 | 0 | 0 | 0 | 2
-| Invariant (INV) | 0 | 0 | 0 | 0 | 0
-| Security (SEC) | 0 | 0 | 0 | 0 | 0
-| Concurrency (CONC) | 0 | 0 | 0 | 0 | 0
-| Algorithm (ALG) | 0 | 0 | 0 | 0 | 0
-| Domain (DOM) | 0 | 0 | 0 | 0 | 0
-| *Total* | *7* | *0* | *0* | *0* | *7*
-|===
-
-*Overall*: 0% proven
-
-== Proofs Done
-
-// Format:
-// | ID | Proof | Prover | File | Date | Verified By |
-// | ABI-1 | Non-null pointer proofs | Idris2 | verification/proofs/idris2/ABI/Pointers.idr | 2026-XX-XX | idris2 --check |
-
-[cols="1,3,1,3,1,2", options="header"]
-|===
-| ID | Proof | Prover | File | Date | Verified By
-
-| — | No proofs completed yet | — | — | — | —
-|===
-
-== Proofs In Progress
-
-[cols="1,3,1,2,1,2", options="header"]
-|===
-| ID | Proof | Prover | Assignee | Started | Blocker
-
-| — | — | — | — | — | —
-|===
-
-== Proofs Blocked
-
-[cols="1,3,2,3", options="header"]
-|===
-| ID | Proof | Blocked By | Notes
-
-| — | — | — | —
-|===
-
-== Proofs Remaining
-
-[cols="1,3,1,1,1,1", options="header"]
-|===
-| ID | Proof | Category | Prover | Priority | Est. Effort
-
-| ABI-1 | Non-null pointer proofs | ABI | Idris2 | P1 | 2h
-| ABI-2 | Memory layout correctness | ABI | Idris2 | P1 | 4h
-| ABI-3 | Platform type size proofs | ABI | Idris2 | P1 | 2h
-| ABI-4 | FFI function return type proofs | ABI | Idris2 | P1 | 2h
-| ABI-5 | C ABI compliance | ABI | Idris2 | P1 | 4h
-| TP-1 | Core data type well-formedness | TP | Idris2 | P1 | 4h
-| TP-2 | Public API type safety | TP | Lean4 | P2 | 4h
+| L-1 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-2 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-3 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`, packed as `Lintel.Instance.reader-sets`
+| L-4 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-5 | tested-only | n/a | n/a | n/a | Checked refusals and acceptances; not a theorem (§8.1)
+| L-6 | proven | PWG-1 | re-proved | re-proved | `Lintel.Instance`; rests on secret-types N-7 at the pin; the receipt lists those files as `(import …)` of each current receipt
+| L-7 | proven | PWG-1 | re-proved | re-proved | `Lintel.Composition`
+| A-1 | argued | n/a | n/a | n/a | An assumption; its gap is proved (`collusion-gap`)
 |===
 
-== Verification Commands
+`foundation_diverse` is false for every row: Agda, Rocq and Lean are all
+dependent type theories (§8.3).
 
-[source,bash]
-----
-# Check all Idris2 proofs
-just proof-check-idris2
+*The legs.* Both are hand re-proofs (`re-proved`): Agda2Dedukti is an Agda
+backend pinned to a fork of Agda and cannot run on 2.6.4.3, and there is no
+released Dedukti or Lambdapi exporter to Lean 4. They are built on
+secret-types' own legs at the same pin, as the Agda is built on secret-types'
+Agda: the record, the language, the typing rules and TINI are imported, never
+restated. The CI-backed checks require each leg to be kernel-checked with no
+axioms: `Print Assumptions` and `#print axioms` must report none for all 36
+statements, transitively.
+`bash scripts/check-legs.sh` checks both, and CI runs it as the `legs` job.
+The §2.2 record, with the statement comparison, versions, invocations and
+universe discipline, is
+link:../../verification/legs/README.adoc[`verification/legs/README.adoc`]. Every
+row is `RECONCILED`. Claude Code wrote the comparison, and it is provisional
+until the owner reviews it (estate doctrine 4).
 
-# Check all Lean4 proofs
-just proof-check-lean4
+*The receipts.* A grade is derived from the receipt (§8.2, §8.4). `PWG-1` needs
+a current receipt, for every witness, of a pinned, headless and isolated checker
+run that describes the receipt's `:source-commit`; isolated means in an image
+pinned by its digest (owner ruling 2026-11-16). Under standards#1625 (owner ruling 2026-11-16), `PWG-1` additionally needs every counted witness's current receipt to carry a digest-pinned `:image "NAME@sha256:<64 hex>"`. The pinned image-aware generator and reader enforce this for all three legs;
+a missing image limits an otherwise eligible claim to `PWG-2ii`. After each
+successful gate, CI prints `--run-row --image` rows using the image read
+from the job's own `container:` line: Debian for Agda and Ubuntu for Rocq and Lean. Record
+those rows in `receipt_runs` and regenerate with `--write`; field 13 carries
+the image, retaining empty import or trusted-base fields as needed. Images
+are never inferred from checker version text or added to historical runs. The
+current runs are the three of
+https://github.com/metadatastician/lintel/actions/runs/46174570112[46174570112]
+on `434228b`, the first push to `main` after the re-pin to `9fb8430`: the Agda in
+`debian:13-slim@sha256:a29215f6…` and both legs in
+`ubuntu:24.04@sha256:73b99939…`. From those receipts the reader at standards
+4813fa1092a3 derives `PWG-1` for L-1, L-2, L-3, L-4, L-6 and L-7: 6 of the 6
+graded theorems. The earlier runs,
+https://github.com/metadatastician/lintel/actions/runs/42740256887[42740256887]
+on `89ceac3`, checked the inputs at the earlier secret-types pin with the legs on
+a bare runner; they stay in the receipt as `superseded`. Each receipt lists the files of its graded
+invocation: for Agda, the import cone of `src/Lintel/All.agda` (the gate's
+separate run over all of `SecretTypes.All` is not a witness of these claims
+and is not listed); for Rocq and Lean, the leg's files. Files of secret-types
+at the pin go in an `(import …)` of a current receipt, and the git checks
+confirm each one at its commit. The currency check covers current receipts
+only: a change to a Lintel file of a current receipt fails the check until a
+new run is recorded. The imported files are fixed by their pinned commit, which
+the git checks read; they change only with a repin, and the pin file
+`scripts/fetch-siblings.sh` is a Lintel input of every leg, so a repin fails
+the check too. `scripts/check-trusted-base.sh` checks that the
+receipt's Agda input set and `(trusted-base …)` are exactly what Agda reports
+(`--dependency-graph`, and the postulates Agda marks in its `--html` report of
+the cone, read by the standard's pinned `scripts/check-agda-trusted-base.sh`
+rather than by a lexical scan of the source).
 
-# Check all Agda proofs
-just proof-check-agda
+*The template skeletons are not the legs.* `verification/proofs/{agda,coq,lean4,idris2,tlaplus}`
+are RSR template boilerplate. They prove nothing about Lintel, and no workflow
+runs them.
 
-# Check all Coq proofs
-just proof-check-coq
+*How the canonical invocation was met (2026-11-09).* Three lemmas in
+`Lintel.Lattice` matched a second `_⊒_` proof whose indices were already fixed:
+`⊒-trans`, `⊒-antisym` and `∨-least`. That match needs constructor injectivity,
+which `--cubical-compatible` refuses. They now return that proof unmatched, or go
+through `⊒-open`. In `Lintel.Composition`, `writes-flow` matched the typing
+derivation and the `Writes` derivation together on one `Cmd` index. It now reads
+`Writes` into `Writes′`, the same relation computed by recursion on the command,
+and recurses on the typing derivation alone. `Writes`, the relation L-7 is stated
+over, is unchanged, as is every statement. The sibling needed the matching change,
+which reached secret-types `main` as hyperpolymath/secret-types#30, with its legs
+as hyperpolymath/secret-types#34. The pin is `9fb8430`, on that `main`
+(re-pin from metadatastician/lintel#27).
 
-# Run all proof checks
-just proof-check-all
+== Open
 
-# Scan for dangerous patterns
-panic-attack assail --proofs-only
-----
-
-== Changelog
-
-[cols="1,3,1", options="header"]
-|===
-| Date | Change | By
-
-| 2026-04-04 | Initial proof status tracking | Template
-|===
+* Owner review of the legs' statement comparison
+  (link:../../verification/legs/README.adoc[`verification/legs/README.adoc`]).
+* A-1 stays an assumption by design: confinement of the link is per role, and a
+  proxy–target coalition can join the two fields outside any program.

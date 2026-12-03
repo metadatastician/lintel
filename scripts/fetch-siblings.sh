@@ -14,12 +14,13 @@
 #
 #   secret-types  SecretTypes.Prelude (imported by Lintel.Lattice) and the
 #                 TINI development re-checked by scripts/check.sh;
-#                 SecretTypes.Lattice.Record and SecretTypes.Noninterference.Generic
-#                 (imported by Lintel.Instance)
+#                 SecretTypes.Vars, SecretTypes.Lang, SecretTypes.Lattice.Record
+#                 and SecretTypes.Noninterference.Generic (imported by
+#                 Lintel.Instance); SecretTypes.Typing.Generic (Lintel.Composition)
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 
-SECRET_TYPES_COMMIT="${SECRET_TYPES_COMMIT:-ccdcb3ec42792337a9ab6047e1f99de9d20a4f96}"
+SECRET_TYPES_COMMIT="${SECRET_TYPES_COMMIT:-9fb8430c3aa2d1d89016619722dc0a2631df0566}"
 DEPENDENCIES_DIR="${DEPENDENCIES_DIR:-_build/dependencies}"
 
 # fetch_pinned <repo> <commit>
