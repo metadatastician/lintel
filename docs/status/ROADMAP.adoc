@@ -69,8 +69,13 @@ Lintel is a privacy lattice for oblivious DNS, proved in Agda over
 
 * [x] Per-leg, per-commit receipts recording each checker's observed result,
   the precondition for `PWG-1` (PROOF-POLICY §8.2): the three image-bound runs
-  of `main` at `434228b` are recorded, and the reader derives `PWG-1` for 6 of
-  the 6 graded theorems.
+  of `main` at `434228b` are recorded. The reader derived `PWG-1` for 6 of
+  the 6 graded theorems until the owner's 2026-11-30 ruling (PROOF-POLICY
+  §8.2); it now derives `PWG-2ii` for 6 of 6.
+* [ ] Checkers in images that ship them, on the standard's
+  `3-practice/proof-checker-images.json`, for all three legs (Agda 2.6.4.3,
+  Rocq and Lean 4.24.0; the list's one Rocq entry is Rocq 9.3.0, where this leg
+  runs Coq 8.18), then runs recorded in them. That is what `PWG-1` needs now.
 
 === M3 — Repository identity completed (owner decisions)
 

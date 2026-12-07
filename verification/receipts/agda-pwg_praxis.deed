@@ -17,7 +17,7 @@
     (primitive :prover agda :module "Agda.Primitive" :name "lzero" :binding "BUILTIN LEVELZERO")
     (primitive :prover agda :module "Agda.Primitive" :name "lsuc" :binding "BUILTIN LEVELSUC")
     (primitive :prover agda :module "Agda.Primitive" :name "_⊔_" :binding "BUILTIN LEVELMAX"))
-  (claim :id "L-1" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-1" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"
@@ -105,7 +105,7 @@
                :invocation "lake build; lake env lean Axioms.lean (in verification/legs/lean)"
                :state superseded
                :reason "the re-pin of secret-types from 45046c2 to 9fb8430 changed the inputs, and this run was on a bare runner (PROOF-POLICY 8.2 isolation); the first run on main in the pinned image replaces it")))
-  (claim :id "L-2" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-2" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"
@@ -193,7 +193,7 @@
                :invocation "lake build; lake env lean Axioms.lean (in verification/legs/lean)"
                :state superseded
                :reason "the re-pin of secret-types from 45046c2 to 9fb8430 changed the inputs, and this run was on a bare runner (PROOF-POLICY 8.2 isolation); the first run on main in the pinned image replaces it")))
-  (claim :id "L-3" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-3" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"
@@ -281,7 +281,7 @@
                :invocation "lake build; lake env lean Axioms.lean (in verification/legs/lean)"
                :state superseded
                :reason "the re-pin of secret-types from 45046c2 to 9fb8430 changed the inputs, and this run was on a bare runner (PROOF-POLICY 8.2 isolation); the first run on main in the pinned image replaces it")))
-  (claim :id "L-4" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-4" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"
@@ -369,7 +369,7 @@
                :invocation "lake build; lake env lean Axioms.lean (in verification/legs/lean)"
                :state superseded
                :reason "the re-pin of secret-types from 45046c2 to 9fb8430 changed the inputs, and this run was on a bare runner (PROOF-POLICY 8.2 isolation); the first run on main in the pinned image replaces it")))
-  (claim :id "L-6" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-6" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"
@@ -457,7 +457,7 @@
                :invocation "lake build; lake env lean Axioms.lean (in verification/legs/lean)"
                :state superseded
                :reason "the re-pin of secret-types from 45046c2 to 9fb8430 changed the inputs, and this run was on a bare runner (PROOF-POLICY 8.2 isolation); the first run on main in the pinned image replaces it")))
-  (claim :id "L-7" :pwg PWG-1 :foundation-diverse #f
+  (claim :id "L-7" :pwg PWG-2ii :foundation-diverse #f
     (leg :prover agda :route source :token proven :state AGDA-VERIFIED
       ; the run reported: PASS: Lintel proofs, 5 positive control(s), 4 expected rejection(s), negative control
       (receipt :run "https://github.com/metadatastician/lintel/actions/runs/46174570112/attempts/1"

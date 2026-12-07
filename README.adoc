@@ -164,9 +164,14 @@ recheck legs, and so the grade, rest on it. `bash scripts/check-legs.sh` checks
 both legs. The grade is derived from the receipt, never stated here
 (`PROOF-POLICY.adoc` §8). The current receipts are of the first run on `main`
 after the re-pin of secret-types to `9fb8430` (`434228b`), which checked the Agda
-in a digest-pinned Debian image and both legs in a digest-pinned Ubuntu image
-(isolated, §8.2); from them the shared reader derives `PWG-1` for 6 of the 6
-graded theorems. The earlier runs, on `89ceac3`, checked the legs on a bare
+in a digest-pinned Debian image and both legs in a digest-pinned Ubuntu image,
+each checker installed into its image at run time. From them the shared reader
+derives `PWG-2ii` for 6 of the 6 graded theorems. Under the owner's ruling of
+2026-11-30 (`PROOF-POLICY.adoc` §8.2), `PWG-1` needs an image that ships the
+checker, listed in the standard's `3-practice/proof-checker-images.json`. A
+base image pinned by digest into which the checker is installed when the job
+runs is not isolated. None of the three checkers runs in a listed image yet,
+so no claim reaches `PWG-1`. The earlier runs, on `89ceac3`, checked the legs on a bare
 runner and are kept as superseded. L-5 is a set of checked refusals and A-1 an
 assumption; neither is a theorem, so neither is graded. The machine record is
 link:verification/receipts/agda-pwg_praxis.deed[`verification/receipts/agda-pwg_praxis.deed`]

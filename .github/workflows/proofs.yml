@@ -36,20 +36,7 @@ jobs:
       - name: Install the pinned prover
         run: |
           apt-get update
-          apt-get install --no-install-recommends -y ca-certificates curl unzip git agda-bin=2.6.4.3-1+b2
-      # The standard's shared trusted-base gate reads Agda's report with
-      # agda-postulates.js.  Bun is the release zip, pinned by sha256, as in
-      # the receipt job below.
-      - name: Install the pinned Bun (release zip, sha256-checked)
-        env:
-          BUN_URL: https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
-          BUN_SHA256: 36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913
-        run: |
-          set -euo pipefail
-          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL "$BUN_URL" -o "$RUNNER_TEMP/bun.zip"
-          echo "$BUN_SHA256  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
-          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/bun"
-          echo "$RUNNER_TEMP/bun/bun-linux-x64" >> "$GITHUB_PATH"
+          apt-get install --no-install-recommends -y ca-certificates curl git agda-bin=2.6.4.3-1+b2 cargo
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -72,6 +59,10 @@ jobs:
         run: bash scripts/check.sh | tee "$RUNNER_TEMP/agda-proof.log"
       - name: Fetch the pinned tools of the standard
         run: bash scripts/grade-receipt.sh --fetch-standards
+      # The shared gate's reader, tools/agda-postulates (Rust, no dependencies),
+      # built with Debian's cargo from the same pinned standards commit.
+      - name: Build the pinned trusted-base reader
+        run: bash scripts/grade-receipt.sh --build-reader
       # PROOF-POLICY §8.4 and §8.5.1: the receipt's trusted base and Agda input
       # set must be exactly what the pinned Agda reports for the graded root,
       # read by the standard's shared gate (scripts/check-agda-trusted-base.sh).
@@ -97,9 +88,11 @@ jobs:
   # Coq by its Ubuntu package version, Lean by its release tarball's sha256.
   # Neither leg may depend on anything but secret-types' leg, nor rest on an
   # axiom; scripts/check-legs.sh refuses either.  The job runs in an image
-  # pinned by its digest, so the checker is isolated in the sense of
-  # PROOF-POLICY §8.2 (owner ruling 2026-11-16): a bare runner's image can
-  # change underneath a version-pinned prover.
+  # pinned by its digest (owner ruling 2026-11-16): a bare runner's image can
+  # change underneath a version-pinned prover.  That alone is not isolated in
+  # the sense of PROOF-POLICY §8.2 since the owner's 2026-11-30 ruling: the
+  # checkers are installed when the job runs, and only an image that ships its
+  # checker, on the standard's checker-image list, counts toward PWG-1.
   legs:
     name: Rocq and Lean recheck legs (no axioms, no libraries)
     runs-on: ubuntu-24.04
