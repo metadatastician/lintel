@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MPL-2.0
+#
+# The one place this repository pins the Hypatia scanner's revision and the
+# Elixir/Erlang toolchain it is built on. The Static Analysis Gate (job
+# hypatia-scan) and the Dogfood Gate (job rsr-score-self) read these values
+# through scripts/hypatia-pin.sh, and so does
+# tests/workflows/hypatia_scan_test.sh. No workflow repeats them.
+#
+# Why one place: the two workflows used to carry the values as literals.
+# PR #33 moved both to 6693f9a on OTP 27.3.4.19, and PR #40, cut from a
+# branch older than #33, put the literals back to be98f74 / OTP 28.3 on
+# merge with no conflict to show it.
+#
+# HYPATIA_REF: 6693f9a includes hyperpolymath/hypatia#1062, the fix for the
+# Erlang VM crash in Hypatia.Rules.PinSites. A new revision must include it.
+#
+# Format: KEY=value, one per line; blank lines and # comments are ignored.
+# Every key is required exactly once and the reader refuses anything else.
+HYPATIA_REF=6693f9aed8e4383f78a3d01b600b32663bf7a45c
+HYPATIA_OTP=27.3.4.19
+HYPATIA_ELIXIR=1.19.4

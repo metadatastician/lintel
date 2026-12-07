@@ -158,11 +158,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Elixir 1.19.4 / OTP 28.3 for Hypatia scanner
+      # The Hypatia revision and its Elixir/OTP releases are pinned once, in
+      # .github/hypatia.pin; every step below takes them from here.
+      - name: Read Hypatia pins
+        id: hypatia-pin
+        run: bash scripts/hypatia-pin.sh >> "$GITHUB_OUTPUT"
+
+      - name: Setup Elixir / OTP for Hypatia scanner
         uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
-          elixir-version: '1.19.4'
-          otp-version: '28.3'
+          elixir-version: ${{ steps.hypatia-pin.outputs.elixir }}
+          otp-version: ${{ steps.hypatia-pin.outputs.otp }}
 
       - name: Cache pinned Hypatia build
         id: cache-hypatia
@@ -172,17 +178,19 @@ jobs:
             ~/hypatia
             ~/.hex
             ~/.mix
-          key: hypatia-escript-${{ runner.os }}-otp28-elx1194-be98f74ce93df200752f3798efa1305bfa3e0e10
+          key: hypatia-escript-${{ runner.os }}-otp${{ steps.hypatia-pin.outputs.otp }}-elx${{ steps.hypatia-pin.outputs.elixir }}-${{ steps.hypatia-pin.outputs.ref }}
 
       - name: Clone and build pinned Hypatia
         id: build
+        env:
+          HYPATIA_REF: ${{ steps.hypatia-pin.outputs.ref }}
         run: |
           set -euo pipefail
           if [ ! -f "$HOME/hypatia/hypatia" ] && [ ! -f "$HOME/hypatia/hypatia-v2" ]; then
             rm -rf "$HOME/hypatia"
             git init -q "$HOME/hypatia"
             git -C "$HOME/hypatia" remote add origin https://github.com/hyperpolymath/hypatia.git
-            git -C "$HOME/hypatia" fetch -q --depth 1 origin be98f74ce93df200752f3798efa1305bfa3e0e10
+            git -C "$HOME/hypatia" fetch -q --depth 1 origin "$HYPATIA_REF"
             git -C "$HOME/hypatia" checkout -q FETCH_HEAD
             (cd "$HOME/hypatia" && mix local.hex --force && mix local.rebar --force && mix deps.get && MIX_NO_PUBSUB=1 mix escript.build)
           fi
@@ -204,8 +212,9 @@ jobs:
           # append in Hypatia.Rules.PinSites corrupted the VM's
           # writable-binary list, and the GC crashed in sweep_off_heap.
           # Depending on input, that happened on OTP 27.3.4.19, 28.3.3 and
-          # 28.5.0.8. The pin above includes the fix. Name the runtime so a
-          # recurrence is never read as a finding about this repository.
+          # 28.5.0.8. The pin (.github/hypatia.pin) includes the fix. Name the
+          # runtime so a recurrence is never read as a finding about this
+          # repository.
           # The job still fails: the scan did not run.
           if [ "$HYP_EXIT" -gt 128 ]; then
             SIG="$(kill -l "$((HYP_EXIT - 128))" 2>/dev/null || echo "$((HYP_EXIT - 128))")"
