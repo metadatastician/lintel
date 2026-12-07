@@ -10,6 +10,10 @@
 #
 #   --fetch-standards    fetch the pinned standards files into _build/standards
 #                        and check each one's sha256
+#   --build-reader       build the trusted-base reader (standards
+#                        tools/agda-postulates, Rust) from the same pinned
+#                        standards commit into _build/standards/reader
+#                        (scripts/check-trusted-base.sh uses it; needs cargo)
 #   --write              write the receipt from the tree and the ledgers
 #   --check              regenerate it, refuse any difference, run the git
 #                        checks of §8.5.3, check that each current receipt still
@@ -31,15 +35,16 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 export LC_ALL=C.UTF-8
 . scripts/proof-flags.sh
 
-# ── The pinned standard: six files at one commit, each with its sha256 ───────
-STANDARDS_COMMIT=5addf98b2531feb7d65a27f52ca229992f26dfea
+# ── The pinned standard: six files at one commit, each with its sha256, and ──
+# the trusted-base reader built from that commit (--build-reader) ──────────────
+STANDARDS_COMMIT=6b47b5f906e383e4685e1b3d7b2d8c25fc82fc27
 declare -A STANDARDS_FILES=(
-  [scripts/proof-receipt.sh]=d496cefa0da322d36df6307aac08abda6af62fc4d4faa8091ca744ecd7d4a898
-  [1-formats/deed/tools/deed_lint.js]=bd276e4046066926bdfb65f474271e2ddba57467cc237e9e7ec56c894577b04d
+  [scripts/proof-receipt.sh]=b5b34b9d322024f0eeec92d6392908348c62efa30e832b3066d62787715590dc
+  [1-formats/deed/tools/deed_lint.js]=d5f1ec02303262a88fca832a553b9747ca220b8f6a0e5fd194ceace412696ca3
   [scripts/proof-inputs-sha256.sh]=dfc6dde01a3a79df638eebe4cad0eae584d8f17280077e149174c0667e9508f4
-  [scripts/check-proof-receipt.sh]=f2375747238464535d1b4a61f658f07cb2f8504c69bfb1812311c79429a4e23e
-  [scripts/agda-postulates.js]=fe5c49cc36e3e3b7606d94cadfc390eb4c806139e1238785c803ab56a80a9fa8
-  [scripts/check-agda-trusted-base.sh]=20bf3a8ddf0864d8ac731a6b6593f032d449067387d45abe821fbc516c1e03ed
+  [scripts/check-proof-receipt.sh]=f18d798a32bfb0ab65d0935752c000b4464776c459a4ec05bf0284d28475107a
+  [scripts/check-agda-trusted-base.sh]=d5c6bc46f1e3bd4731cf5c6a39620ab8327bbef66901c9916ef7a883ee810f45
+  [3-practice/proof-checker-images.json]=7ed480d915b8c135bd4cfbed048e546d83e6d93ff2275c4a2c0580e555d6ff7f
 )
 STD=_build/standards
 SIBLING=${DEPENDENCIES_DIR:-_build/dependencies}/secret-types
@@ -57,6 +62,14 @@ fetch_standards() {
       || { rm -f "$dest.tmp"; die "the fetched $path does not match its pinned sha256"; }
     mv "$dest.tmp" "$dest"; printf 'FETCHED %s (standards %s)\n' "$path" "${STANDARDS_COMMIT:0:12}"
   done
+}
+# The reader of scripts/check-agda-trusted-base.sh, built from the pinned
+# commit as PROOF-POLICY §8.4 says (cargo install --locked --git … --rev).
+build_reader() {
+  command -v cargo >/dev/null || die 'cargo is needed to build the trusted-base reader'
+  cargo install --locked --quiet --force --git https://github.com/metadatastician/standards \
+    --rev "$STANDARDS_COMMIT" --root "$STD/reader" agda-postulates
+  printf 'BUILT %s/reader/bin/agda-postulates (standards %s)\n' "$STD" "${STANDARDS_COMMIT:0:12}"
 }
 check_standards() {
   local path
@@ -177,7 +190,8 @@ receipt_recorded_legs() {
 [[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
 case "${1:-}" in
   --fetch-standards) fetch_standards; exit 0 ;;
-  -h|--help|'') sed -n '5,25p' "$0" | sed 's/^# \{0,1\}//'; [[ -n "${1:-}" ]]; exit ;;
+  --build-reader) build_reader; exit 0 ;;
+  -h|--help|'') sed -n '5,29p' "$0" | sed 's/^# \{0,1\}//'; [[ -n "${1:-}" ]]; exit ;;
 esac
 check_standards
 . "$RECEIPT_STD/scripts/proof-receipt.sh"

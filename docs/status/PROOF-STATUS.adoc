@@ -55,13 +55,13 @@ what happens without it.
 |===
 | Claim | Token | PWG | Rocq leg | Lean leg | Note
 
-| L-1 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
-| L-2 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
-| L-3 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`, packed as `Lintel.Instance.reader-sets`
-| L-4 | proven | PWG-1 | re-proved | re-proved | `Lintel.Lattice`
+| L-1 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Lattice`
+| L-2 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Lattice`
+| L-3 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Lattice`, packed as `Lintel.Instance.reader-sets`
+| L-4 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Lattice`
 | L-5 | tested-only | n/a | n/a | n/a | Checked refusals and acceptances; not a theorem (§8.1)
-| L-6 | proven | PWG-1 | re-proved | re-proved | `Lintel.Instance`; rests on secret-types N-7 at the pin; the receipt lists those files as `(import …)` of each current receipt
-| L-7 | proven | PWG-1 | re-proved | re-proved | `Lintel.Composition`
+| L-6 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Instance`; rests on secret-types N-7 at the pin; the receipt lists those files as `(import …)` of each current receipt
+| L-7 | proven | PWG-2ii | re-proved | re-proved | `Lintel.Composition`
 | A-1 | argued | n/a | n/a | n/a | An assumption; its gap is proved (`collusion-gap`)
 |===
 
@@ -85,8 +85,12 @@ until the owner reviews it (estate doctrine 4).
 
 *The receipts.* A grade is derived from the receipt (§8.2, §8.4). `PWG-1` needs
 a current receipt, for every witness, of a pinned, headless and isolated checker
-run that describes the receipt's `:source-commit`; isolated means in an image
-pinned by its digest (owner ruling 2026-11-16). Under standards#1625 (owner ruling 2026-11-16), `PWG-1` additionally needs every counted witness's current receipt to carry a digest-pinned `:image "NAME@sha256:<64 hex>"`. The pinned image-aware generator and reader enforce this for all three legs;
+run that describes the receipt's `:source-commit`. Isolated means in an image
+that ships the checker, on the standard's checker-image list
+(`3-practice/proof-checker-images.json`, owner ruling 2026-11-30, which
+replaces the 2026-11-16 reading "an image pinned by its digest"). A
+distribution base image pinned by digest, into which the checker is installed
+when the job runs, is not isolated. Under standards#1625 (owner ruling 2026-11-16), `PWG-1` additionally needs every counted witness's current receipt to carry a digest-pinned `:image "NAME@sha256:<64 hex>"`. The pinned image-aware generator and reader enforce this for all three legs;
 a missing image limits an otherwise eligible claim to `PWG-2ii`. After each
 successful gate, CI prints `--run-row --image` rows using the image read
 from the job's own `container:` line: Debian for Agda and Ubuntu for Rocq and Lean. Record
@@ -98,8 +102,12 @@ https://github.com/metadatastician/lintel/actions/runs/46174570112[46174570112]
 on `434228b`, the first push to `main` after the re-pin to `9fb8430`: the Agda in
 `debian:13-slim@sha256:a29215f6…` and both legs in
 `ubuntu:24.04@sha256:73b99939…`. From those receipts the reader at standards
-4813fa1092a3 derives `PWG-1` for L-1, L-2, L-3, L-4, L-6 and L-7: 6 of the 6
-graded theorems. The earlier runs,
+6b47b5f906e3 derives `PWG-2ii` for L-1, L-2, L-3, L-4, L-6 and L-7: 6 of the 6
+graded theorems. The reader at 4813fa1092a3 derived `PWG-1` from the same
+receipts; the 2026-11-30 ruling lowered them, because no checker here runs in
+an image on the checker-image list: Agda is `agda-bin` installed into
+`debian:13-slim`, Rocq is Coq 8.18 installed by apt and Lean a release tarball
+unpacked, both into `ubuntu:24.04`. The earlier runs,
 https://github.com/metadatastician/lintel/actions/runs/42740256887[42740256887]
 on `89ceac3`, checked the inputs at the earlier secret-types pin with the legs on
 a bare runner; they stay in the receipt as `superseded`. Each receipt lists the files of its graded
