@@ -19,8 +19,9 @@ Every command below is also a `just` recipe:: run `just` to list them
 [[prerequisites]]
 == 1. Prerequisites
 
-You need three things from your operating system. Everything else is installed
-for you in step 3.
+You need three things from your operating system, plus the Idris2 system
+packages below. Step 3 installs the tools declared in `mise.toml`; the Agda
+proof gate and two metadata checks need more (see <<proof-gate>>).
 
 [cols="1,2,3"]
 |===
@@ -35,7 +36,7 @@ for you in step 3.
 |Fedora `sudo dnf install gcc` · Debian/Ubuntu `sudo apt install build-essential` · macOS (included with the Xcode tools above) · Windows: use WSL2
 
 |mise
-|installs every other tool at the version this repo declares
+|installs the tools declared in `mise.toml`, at the versions this repo pins
 |macOS `brew install mise` · Fedora `sudo dnf copr enable jdxcode/mise && sudo dnf install mise` · Windows `winget install jdx.mise` · Debian/Ubuntu and the rest: https://mise.jdx.dev/installing-mise.html — or download the installer, read it, then run it: `curl -fsSLo mise-install.sh https://mise.run && less mise-install.sh && sh mise-install.sh`. Then follow the one line it prints to activate it in your shell
 |===
 
@@ -62,10 +63,6 @@ cd lintel
 
 Or with OPSM, the odds-and-sods package manager (see <<opsm>>):
 `opsm install https://github.com/metadatastician/lintel.git --registry git`
-
-TIP: To start a *new* project from this template, use GitHub's *Use this template*
-button (or clone as above), then run `just repo-init` before step 3; it fills every
-placeholder token. The steps below work the same afterwards.
 
 == 3. Install the toolchain
 
@@ -123,6 +120,25 @@ just config-show    # where the toolchain and config are declared
 ----
 
 Anything that does not apply to a library says so and exits 0; nothing is faked.
+
+[[proof-gate]]
+=== The Agda proof gate
+
+[source,bash]
+----
+just proof-check-lintel   # fetch secret-types at its pinned commit, then check the Agda proofs
+----
+
+This needs tools that `mise install` does not provide:
+
+* Agda 2.6.4.3, exactly (`scripts/check.sh` refuses any other version unless
+  `AGDA_VERSION` is set). On Debian 13: `sudo apt install agda-bin`, the
+  package CI uses (`.github/workflows/proofs.yml`).
+* git and network access to github.com: `scripts/fetch-siblings.sh` clones
+  `hyperpolymath/secret-types` into `_build/dependencies/`.
+
+`just validate-coapt` and `just validate-claude-md` also need `nickel` (CI uses
+1.17.0) and `jq` on your PATH.
 
 == 7. Keep it current
 
