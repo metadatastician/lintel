@@ -3,9 +3,9 @@
 = Contributing — lintel
 :toc: left
 
-Contributors work on the *spine*: the template every RSR repo is minted
-from. Changes here propagate to the whole estate at mint time, so the bar
-is the estate's bar.
+Contributors work on Lintel's Agda privacy lattice and its repository
+tooling. Lintel was minted from `rsr-template-repo`; template-wide changes
+belong there.
 
 == Local-dev setup
 
@@ -21,12 +21,15 @@ guix shell -D -f build/guix.scm
 # Or using toolbox/distrobox
 toolbox create lintel-dev
 toolbox enter lintel-dev
-# Install dependencies manually
+# Install dependencies: see docs/SETUP.adoc
 
 # Verify setup
-just check   # or: cargo check / mix compile / etc.
+just doctor  # check the toolchain
 just test    # Run test suite
 ----
+
+Changes to the proofs also need `just proof-check-lintel`; its Agda
+prerequisites are in link:docs/SETUP.adoc#proof-gate[docs/SETUP.adoc].
 
 == Repository structure
 
@@ -51,7 +54,7 @@ typed.
 . Determine which perimeter the bug affects.
 
 *When reporting*, use the
-link:.github/ISSUE_TEMPLATE/bug_report.md[bug report template] and include:
+link:.github/ISSUE_TEMPLATE/bug_report.yml[bug report template] and include:
 
 * Clear, descriptive title
 * Environment details (OS, versions, toolchain)
@@ -68,7 +71,7 @@ link:.github/ISSUE_TEMPLATE/bug_report.md[bug report template] and include:
 . Consider which perimeter the feature belongs to.
 
 *When suggesting*, use the
-link:.github/ISSUE_TEMPLATE/feature_request.md[feature request template]
+link:.github/ISSUE_TEMPLATE/feature_request.yml[feature request template]
 and include:
 
 * Problem statement (what pain point does this solve?)

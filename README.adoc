@@ -40,8 +40,17 @@ consumed at a pinned commit.
 [source,bash]
 ----
 just            # lists every task (build, test, validate, audit, ...)
-just validate   # structure + metadata checks
+just validate-rsr     # structure checks
+just validate-state   # metadata checks
+just proof-check-lintel   # check the Agda proofs (needs Agda 2.6.4.3)
 ----
+
+The Justfile needs just 1.42 or newer. Setup, including the Agda proof gate's
+prerequisites, is in link:docs/SETUP.adoc[docs/SETUP.adoc].
+
+The umbrella `just validate` also runs `validate-ai-install`, which fails until
+this README carries the AI installation section from
+`docs/AI-INSTALL-README-SECTION.adoc`.
 
 == Repository scaffolding
 
